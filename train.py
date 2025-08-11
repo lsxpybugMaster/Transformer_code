@@ -53,8 +53,15 @@ def get_ds(config):
     # 从🤗datasets加载数据集失败
     # 下载数据集至本地
     # [FAILED:] ds_raw = load_dataset(f"{config['datasource']}",f"{config['lang_src']}-{config['lang_tgt']}",split = 'train')
-    ds_raw = load_dataset("parquet", data_files="data/en-it.parquet")["train"]
-
+    
+    if config['lang_tgt'] == 'it':
+        ds_raw = load_dataset("parquet", data_files="data/en-it.parquet")["train"]
+    elif config['lang_tgt'] == 'zh':
+        # 这个是英译中数据集,仅取30000行
+        ds_raw = load_dataset("parquet", data_files="data/en-zh.parquet")["train"].select(range(30000))
+    else:
+        raise ValueError(f"Unsupported target language: {config['lang_tgt']}")
+        
     # 获取分词器
     tokenizer_src = get_or_build_tokenizer(config, ds_raw, config['lang_src'])
     tokenizer_tgt = get_or_build_tokenizer(config, ds_raw, config['lang_tgt'])
@@ -256,8 +263,8 @@ def train_model(config):
             global_step += 1
 
             # 测试 : 每step结束验证
-            # run_validation(model,val_dataloader,tokenizer_src,tokenizer_tgt,config['seq_len'],device,
-            #                lambda msg:batch_iterator.write(msg),global_step)
+            run_validation(model,val_dataloader,tokenizer_src,tokenizer_tgt,config['seq_len'],device,
+                           lambda msg:batch_iterator.write(msg),global_step)
 
 
         # 每epoch结束验证
